@@ -21,11 +21,13 @@ chmod +x asterctl 启动Aster.command
 ./asterctl status
 ```
 
-启动器依次启动 PostgreSQL、Python Agent 和 Go 工作区，并等待各自的健康检查。AI 接口设置保存后即可使用。每次用 `start` 会重建 Agent 和工作区容器，以便载入新版代码。数据卷保持不变。
+启动器依次启动 PostgreSQL、Python Agent 和 Go 工作区，并等待各自的健康检查。AI 接口设置保存后即可使用。`start` 默认构建镜像并重建 Agent 和工作区容器，以便载入新版代码。数据卷保持不变。
 
 前端、Go、Agent 和 PostgreSQL 各自从目录内的 `Dockerfile` 构建。Compose 用 `additional_contexts` 把前端构建产物交给 Go 镜像，`frontend` 的容器数量设为 `0`。网页入口仍由 `studio` 提供。更新工作区镜像可执行 `docker compose build studio`，该命令也会构建其前端依赖。
 
 如果 Docker Hub 拉取前端的 Node 镜像失败，已安装 Node.js 和 npm 的电脑可运行 `./asterctl start --local-frontend`。启动器先在本机编译并测试前端，再将 `frontend/dist/index.html` 打包给 Studio。Go、Agent 和 PostgreSQL 镜像仍按原先的 Compose 配置构建，缺少缓存时仍需要拉取其基础镜像。
+
+在服务器上用 `docker load` 导入 `aster-postgres:17-local`、`aster-agent:local` 和 `aster-studio:local` 后，运行 `./asterctl start --no-build`，直接用已导入的镜像启动。也可以先在当前终端运行 `export ASTER_NO_BUILD=1`，再执行 `./asterctl start`。
 
 1. 打开 [http://127.0.0.1:4321/](http://127.0.0.1:4321/)。访问 [健康检查](http://127.0.0.1:4321/healthz) 应收到 `{"ok":true}`，这只代表 Go 能连接 PostgreSQL。
 2. 在「设置」选择 OpenAI / ChatGPT API 或 DeepSeek，填写各自的 API 密钥。OpenAI 可修改 API 地址，DeepSeek 使用 `https://api.deepseek.com`。点击「读取模型」或手动填写文本模型，测试连接后保存。
