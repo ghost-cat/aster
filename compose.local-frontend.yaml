@@ -1,0 +1,7 @@
+services:
+  frontend:
+    build:
+      context: ./frontend/dist
+      dockerfile_inline: |
+        FROM scratch
+        COPY --chmod=644 index.html /index.html

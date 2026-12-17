@@ -1,0 +1,19 @@
+node_modules/
+.DS_Store
+.sites-runtime
+.env*
+!.env.example
+.venv/
+.openai/
+__pycache__/
+*.pyc
+data/
+backups/
+bin/
+*.log
+*.dump
+*.zip
+*.tar.gz
+
+# Generated page. The assets directory is a Docker build input.
+/frontend/dist/index.html

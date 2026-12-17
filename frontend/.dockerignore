@@ -1,0 +1,10 @@
+**
+!package*.json
+!build.mjs
+!src/
+!src/**
+!test/
+!test/**
+!dist/
+!dist/assets/
+!dist/assets/**

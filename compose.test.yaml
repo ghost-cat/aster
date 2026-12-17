@@ -1,0 +1,71 @@
+name: aster-check
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: aster_test
+    tmpfs:
+      - /var/lib/postgresql/data:rw,size=384m
+    volumes:
+      - testpassword:/run/aster-db
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/aster-db-ready"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+      start_period: 10s
+  agent:
+    build:
+      context: ./agent
+      target: agent-integration
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: aster_test
+      PGUSER: aster_app
+      ASTER_DB_PASSWORD_FILE: /run/aster-db/password
+      OPENAI_IMAGE_API_KEY: unit-test-token-123
+      ASTER_SOURCE_DIR: /var/lib/aster/sources
+    volumes:
+      - testpassword:/run/aster-db:ro
+      - testsources:/var/lib/aster/sources
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:4322/healthz', timeout=3).read()"]
+      interval: 4s
+      timeout: 4s
+      retries: 15
+  frontend:
+    build: ./frontend
+    scale: 0
+  checks:
+    build:
+      context: ./backend
+      target: integration
+      additional_contexts:
+        frontend_assets: service:frontend
+    depends_on:
+      db:
+        condition: service_healthy
+      agent:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: aster_test
+      PGUSER: aster_app
+      ASTER_DB_PASSWORD_FILE: /run/aster-db/password
+      ASTER_TEST_DATABASE: "1"
+      ASTER_AGENT_URL: http://agent:4322
+      ASTER_SOURCE_DIR: /var/lib/aster/sources
+    volumes:
+      - testpassword:/run/aster-db:ro
+      - testsources:/var/lib/aster/sources
+volumes:
+  testpassword:
+  testsources:
+networks:
+  default:
+    internal: true
