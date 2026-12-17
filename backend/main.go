@@ -8,7 +8,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -49,7 +48,7 @@ func (s *service) router() *gin.Engine {
 	router.HandleMethodNotAllowed = true
 	router.RedirectTrailingSlash = false
 	router.SetTrustedProxies(nil)
-	router.Use(localOnly, gin.Recovery())
+	router.Use(securityHeaders, gin.Recovery())
 
 	router.GET("/", s.index)
 	router.GET("/index.html", s.index)
@@ -72,15 +71,11 @@ func (s *service) router() *gin.Engine {
 	return router
 }
 
-func localOnly(c *gin.Context) {
+func securityHeaders(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("X-Frame-Options", "DENY")
-	h := (&url.URL{Host: c.Request.Host}).Hostname()
-	if h != "127.0.0.1" && h != "localhost" && h != "::1" {
-		c.AbortWithStatus(http.StatusForbidden)
-	}
 }
 
 func sameOriginJSON(c *gin.Context) {

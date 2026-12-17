@@ -64,6 +64,17 @@ func TestLocalHTTP(t *testing.T) {
 		t.Fatal(r.Code)
 	}
 }
+
+func TestNonLoopbackHost(t *testing.T) {
+	svc := &service{page: []byte("ok")}
+	r := httptest.NewRequest(http.MethodGet, "http://192.0.2.1/", nil)
+	w := httptest.NewRecorder()
+	svc.router().ServeHTTP(w, r)
+	if w.Code != http.StatusOK || w.Body.String() != "ok" {
+		t.Fatalf("GET / with Host %q returned %d: %s", r.Host, w.Code, w.Body.String())
+	}
+}
+
 func TestConnectionSettings(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "pass")
 	if err := os.WriteFile(file, []byte("abc/x#@?+a:\n"), 0600); err != nil {
